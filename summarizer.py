@@ -37,7 +37,7 @@ def _try_groq(title: str, body: str) -> str | None:
         "https://api.groq.com/openai/v1/chat/completions",
         headers={"Authorization": f"Bearer {key}"},
         json={
-            "model": "llama-3.1-8b-instant",
+            "model": "openai/gpt-oss-20b",
             "messages": [
                 {"role": "system", "content": "Summarize this GitHub issue/PR in 1-2 sentences."},
                 {"role": "user", "content": f"Title: {title}\n\nBody: {body or '(no description)'}"},
@@ -54,7 +54,8 @@ def _try_gemini(title: str, body: str) -> str | None:
     if not key:
         return None
     resp = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={key}",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        headers={"x-goog-api-key": key},
         json={"contents": [{"parts": [{"text": f"Summarize this GitHub issue/PR in 1-2 sentences.\n\nTitle: {title}\n\nBody: {body or '(no description)'}"}]}]},
         timeout=20,
     )
