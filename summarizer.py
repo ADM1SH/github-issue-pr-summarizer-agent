@@ -2,6 +2,7 @@
 
 Tries Groq, then Gemini (both via plain REST — no SDK needed), then falls
 back to a keyword/truncation heuristic so the agent works with zero API keys.
+Set USE_CLAUDE=1 to use Claude for the summary and the label instead.
 """
 import os
 
@@ -65,6 +66,10 @@ def _try_gemini(title: str, body: str) -> str | None:
 
 def summarize(item: dict) -> dict:
     title, body = item.get("title", ""), item.get("body", "")
+    if os.environ.get("USE_CLAUDE") == "1":
+        from claude_triage import triage
+        return triage(title, body) or {
+            "summary": _fallback_summarize(title, body), "suggested_label": _suggest_label(title, body)}
     summary = _try_groq(title, body) or _try_gemini(title, body) or _fallback_summarize(title, body)
     return {"summary": summary.strip(), "suggested_label": _suggest_label(title, body)}
 

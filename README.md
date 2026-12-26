@@ -23,12 +23,42 @@ Fetches new issues/PRs in a repo, generates a summary, and suggests a label.
 ```bash
 pip install -r requirements.txt
 python test_summarizer.py                         # smoke test, no keys needed
+python test_providers.py                          # provider requests, no network
+python test_claude_triage.py                      # Claude requests, no network
 python main.py anthropics/claude-code --since-hours 24
 # python main.py your-org/your-repo --post         # actually posts (needs GITHUB_TOKEN)
 ```
 
 Set `GITHUB_TOKEN` for higher rate limits / write access, and `GROQ_API_KEY`
 or `GEMINI_API_KEY` for LLM-written summaries instead of the keyword fallback.
+
+## Claude triage (optional)
+Set `USE_CLAUDE=1` to let Claude write the summary and select the label. The
+label comes from the same list that the keyword rules use. If the variable is
+not set, the tool does not call Claude.
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+USE_CLAUDE=1 python main.py owner/repo --since-hours 24
+```
+
+- **Disable:** Remove `USE_CLAUDE`.
+- **Data:** The tool sends the title and the first 20,000 characters of the body
+  to the Claude API. Do not enable it for a private repository if that text must
+  not leave GitHub. Claude Opus 5.6 requires 30-day data retention.
+- **Cost:** An estimate is US$0.01 for a typical item, and US$0.07 for the
+  longest item. The estimate uses prices from 27/12/2026 (US$4 for 1M input
+  tokens, US$20 for 1M output tokens).
+- **Refusals:** If Claude refuses an item, the API can try a second Claude model.
+  That model has its own price.
+- **Failures:** If the API is busy or gives no usable result, the tool shows a
+  warning and uses the keyword rules for that item. If the credential or the
+  request is not valid, the run stops.
+- **Review:** Issue text is public input and can contain instructions to the
+  model. Read the dry-run output before you use `--post`.
+
+`python eval_claude_triage.py` runs the draft evaluation with mocked responses.
+It makes no API call.
 
 skipped: a webhook server : polling via `--since-hours` (or a cron entry)
 covers "automatically fetches new issues" without standing up an HTTP
